@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import compression from "compression";
 import helmet from "helmet";
+import { marked } from "marked";
 import Database from "better-sqlite3";
 import crypto from "crypto";
 import fs from "fs";
@@ -476,6 +477,16 @@ app.get("/sitemap.xml", (_req, res) => {
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>`,
+    `  <url>
+    <loc>https://edkrystosik.com/privacy</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>`,
+    `  <url>
+    <loc>https://edkrystosik.com/terms</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>`,
     ...notes.map((n) => {
       const lastmod = (n.updated_at || n.date || "").split("T")[0];
       const encodedSlug = encodeURIComponent(n.slug).replace(/%2F/g, "/");
@@ -653,6 +664,66 @@ app.get("/notes", (_req, res) => {
 
   res.send(html);
 });
+
+// --- Legal pages: /privacy and /terms ---
+// The text lives in content/*.md (also bundled into the client). It is rendered into
+// #root here so plain GET requests and crawlers see the full text; React replaces it on load.
+
+const LEGAL_PAGES = {
+  "/privacy": {
+    file: "privacy.md",
+    title: "Privacy Policy | Ed Krystosik",
+    description: "Privacy Policy for edkrystosik.com, the personal website of Ed Krystosik.",
+  },
+  "/terms": {
+    file: "terms.md",
+    title: "Terms of Use | Ed Krystosik",
+    description: "Terms of Use for edkrystosik.com, the personal website of Ed Krystosik.",
+  },
+};
+
+const LEGAL_PROSE_CLASSES =
+  "prose prose-lg max-w-none " +
+  "[&_h1]:text-3xl [&_h1]:md:text-4xl [&_h1]:font-bold [&_h1]:text-base-900 [&_h1]:mb-3 " +
+  "[&_p]:text-base-600 [&_p]:leading-relaxed [&_p]:mb-5 " +
+  "[&_a]:text-brand-500 [&_a]:underline [&_a:hover]:text-brand-600 " +
+  "[&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-base-900 [&_h2]:mt-10 [&_h2]:mb-3";
+
+for (const [path, page] of Object.entries(LEGAL_PAGES)) {
+  const markdown = fs.readFileSync(join(__dirname, "content", page.file), "utf-8");
+  const body = marked.parse(markdown);
+  const url = `https://edkrystosik.com${path}`;
+
+  app.get(path, (_req, res) => {
+    if (!INDEX_HTML_TEMPLATE) {
+      return res.sendFile(indexHtmlPath);
+    }
+
+    let html = injectMeta(INDEX_HTML_TEMPLATE, {
+      title: page.title,
+      description: page.description,
+      canonical: url,
+      ogTitle: page.title,
+      ogDescription: page.description,
+      ogUrl: url,
+      ogType: "website",
+    });
+
+    html = html.replace(
+      '<div id="root"></div>',
+      () =>
+        `<div id="root"><section class="pt-32 pb-24 px-6 min-h-screen"><div class="max-w-3xl mx-auto"><div class="${LEGAL_PROSE_CLASSES}">${body}</div></div></section></div>`
+    );
+
+    res.send(html);
+  });
+}
+
+// Common legal URLs 301 to the canonical pages.
+app.get(["/privacy-policy", "/privacy-policy/"], (_req, res) => res.redirect(301, "/privacy"));
+app.get(["/terms-of-service", "/terms-of-service/", "/terms-and-conditions", "/terms-and-conditions/"], (_req, res) =>
+  res.redirect(301, "/terms")
+);
 
 // --- Static files (production) ---
 // Hashed Vite assets get a long immutable cache. Everything else is short.

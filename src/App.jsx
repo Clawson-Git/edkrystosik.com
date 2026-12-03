@@ -6,6 +6,7 @@ import Footer from "./components/Footer";
 import Home from "./pages/Home";
 import Notes from "./pages/Notes";
 import NoteDetail from "./pages/NoteDetail";
+import LegalPage from "./pages/LegalPage";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -25,6 +26,8 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/notes" element={<Notes />} />
           <Route path="/notes/:slug" element={<NoteDetail />} />
+          <Route path="/privacy" element={<LegalPage page="privacy" />} />
+          <Route path="/terms" element={<LegalPage page="terms" />} />
         </Routes>
         <Footer />
       </div>

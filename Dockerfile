@@ -22,6 +22,7 @@ COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile --prod
 
 COPY server.js .
+COPY content ./content
 COPY --from=build /app/dist ./dist
 
 RUN mkdir -p /data
