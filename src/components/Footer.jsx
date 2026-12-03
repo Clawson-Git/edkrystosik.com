@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 export default function Footer() {
   return (
     <footer className="border-t border-base-200 py-8 px-6">
@@ -13,13 +15,19 @@ export default function Footer() {
             Audity Now
           </a>
           <a
-            href="https://www.skool.com/aitp-launchpad-4785"
+            href="https://www.skool.com/my-agent-academy-4999/classroom/2ad52981"
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-brand-500 transition-colors"
           >
             Community
           </a>
+          <Link to="/privacy" className="hover:text-brand-500 transition-colors">
+            Privacy
+          </Link>
+          <Link to="/terms" className="hover:text-brand-500 transition-colors">
+            Terms
+          </Link>
         </div>
         <p className="font-mono text-xs">Reno, NV — Near Lake Tahoe & the Bay Area</p>
       </div>
