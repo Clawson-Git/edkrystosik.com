@@ -557,7 +557,7 @@ app.get("/", (req, res) => {
           { "@type": "Organization", name: "Audity", url: "https://auditynow.com/" },
         ],
         sameAs: [
-          "https://www.linkedin.com/in/edkrystosik/",
+          "https://www.linkedin.com/in/ed-krystosik/",
           "https://racprojects.ai/",
           "https://auditynow.com/",
         ],
@@ -615,7 +615,7 @@ app.get("/notes/:rawSlug", (req, res) => {
         name: "Ed Krystosik",
         url: "https://edkrystosik.com/",
         sameAs: [
-          "https://www.linkedin.com/in/edkrystosik/",
+          "https://www.linkedin.com/in/ed-krystosik/",
           "https://racprojects.ai/",
           "https://auditynow.com/",
         ],
