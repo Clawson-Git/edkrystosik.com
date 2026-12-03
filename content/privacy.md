@@ -30,7 +30,7 @@ Hosting logs are kept only as long as the hosting provider needs them for operat
 
 ## Your choices
 
-You may ask me to access, correct or delete personal information I hold about you, subject to applicable law. Message me on [LinkedIn](https://www.linkedin.com/in/edkrystosik/) or [X](https://x.com/edkrystosik).
+You may ask me to access, correct or delete personal information I hold about you, subject to applicable law. Message me on [LinkedIn](https://www.linkedin.com/in/ed-krystosik/) or [X](https://x.com/edkrystosik).
 
 ## Children
 
@@ -42,4 +42,4 @@ I may update this policy when the site changes. I will post the revised version 
 
 ## Contact
 
-Questions about this policy: message me on [LinkedIn](https://www.linkedin.com/in/edkrystosik/) or [X](https://x.com/edkrystosik).
+Questions about this policy: message me on [LinkedIn](https://www.linkedin.com/in/ed-krystosik/) or [X](https://x.com/edkrystosik).
