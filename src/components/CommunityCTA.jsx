@@ -20,7 +20,7 @@ export default function CommunityCTA() {
             from the inside.
           </p>
           <a
-            href="https://www.skool.com/aitp-launchpad-4785"
+            href="https://www.skool.com/my-agent-academy-4999/classroom/2ad52981"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 bg-brand-500 text-white font-medium px-5 py-2.5 rounded-lg hover:bg-brand-600 transition-colors"

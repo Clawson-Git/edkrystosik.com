@@ -38,4 +38,4 @@ I may update these terms. The revised version will be posted here with a new eff
 
 ## Contact
 
-Questions about these terms: message me on [LinkedIn](https://www.linkedin.com/in/edkrystosik/) or [X](https://x.com/edkrystosik).
+Questions about these terms: message me on [LinkedIn](https://www.linkedin.com/in/ed-krystosik/) or [X](https://x.com/edkrystosik).
