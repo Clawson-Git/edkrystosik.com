@@ -632,16 +632,19 @@ app.get("/notes/:rawSlug", (req, res) => {
       mainEntityOfPage: { "@type": "WebPage", "@id": url },
       author: {
         "@type": "Person",
+        "@id": "https://edkrystosik.com/#person",
         name: "Ed Krystosik",
         url: "https://edkrystosik.com/",
         sameAs: [
+          "https://x.com/edkrystosik",
+          "https://www.youtube.com/@edkrystosik",
+          "https://www.instagram.com/ed_krysto/",
           "https://www.linkedin.com/in/ed-krystosik/",
-          "https://racprojects.ai/",
-          "https://auditynow.com/",
         ],
       },
       publisher: {
         "@type": "Person",
+        "@id": "https://edkrystosik.com/#person",
         name: "Ed Krystosik",
         url: "https://edkrystosik.com/",
       },
