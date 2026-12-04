@@ -9,15 +9,14 @@ export default function CommunityCTA() {
         </div>
         <div className="flex-1">
           <p className="font-mono text-brand-500 text-xs tracking-widest uppercase mb-2">
-            AI Transformation Partners
+            AI Transformation Hub - Free
           </p>
           <h3 className="text-xl font-bold text-base-900 mb-2">
-            Join the community
+            Start the mini course: Outcomes, Not Tasks
           </h3>
           <p className="text-base-500 leading-relaxed mb-4">
-            The free AITP community — consultants and operators running AI
-            transformation discovery and audits every day. Learn the method
-            from the inside.
+            Four lessons on briefing AI agents on the result you need instead
+            of the steps to take.
           </p>
           <a
             href="https://www.skool.com/my-agent-academy-4999/classroom/2ad52981"
@@ -25,7 +24,7 @@ export default function CommunityCTA() {
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 bg-brand-500 text-white font-medium px-5 py-2.5 rounded-lg hover:bg-brand-600 transition-colors"
           >
-            Join the community
+            Start the course
             <ArrowRight size={16} />
           </a>
         </div>
