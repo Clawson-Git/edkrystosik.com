@@ -542,26 +542,46 @@ app.get("/", (req, res) => {
     ogType: "website",
     jsonLd: {
       "@context": "https://schema.org",
-      "@type": "WebSite",
-      name: "Ed Krystosik",
-      url: "https://edkrystosik.com/",
-      description:
-        "CAIO at RAC/AI, founder of Audity. Helping consultants add AI transformation audits to their practice.",
-      author: {
-        "@type": "Person",
-        name: "Ed Krystosik",
-        url: "https://edkrystosik.com/",
-        jobTitle: "Chief AI Officer",
-        worksFor: [
-          { "@type": "Organization", name: "RAC/AI", url: "https://racprojects.ai/" },
-          { "@type": "Organization", name: "Audity", url: "https://auditynow.com/" },
-        ],
-        sameAs: [
-          "https://www.linkedin.com/in/ed-krystosik/",
-          "https://racprojects.ai/",
-          "https://auditynow.com/",
-        ],
-      },
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://edkrystosik.com/#website",
+          name: "Ed Krystosik",
+          url: "https://edkrystosik.com/",
+          description:
+            "CAIO at RAC/AI, founder of Audity. Helping consultants add AI transformation audits to their practice.",
+          publisher: { "@id": "https://edkrystosik.com/#person" },
+        },
+        {
+          "@type": "Person",
+          "@id": "https://edkrystosik.com/#person",
+          name: "Ed Krystosik",
+          url: "https://edkrystosik.com/",
+          jobTitle: "Chief AI Officer (CAIO)",
+          description:
+            "CAIO at RAC/AI, founder of Audity. Helping consultants add AI transformation audits to their practice.",
+          worksFor: [
+            {
+              "@type": "Organization",
+              "@id": "https://www.racprojects.ai/#organization",
+              name: "RAC Projects AI",
+              url: "https://www.racprojects.ai/",
+            },
+            {
+              "@type": "Organization",
+              "@id": "https://auditynow.com/#organization",
+              name: "Audity",
+              url: "https://auditynow.com/",
+            },
+          ],
+          sameAs: [
+            "https://x.com/edkrystosik",
+            "https://www.youtube.com/@edkrystosik",
+            "https://www.instagram.com/ed_krysto/",
+            "https://www.linkedin.com/in/ed-krystosik/",
+          ],
+        },
+      ],
     },
   });
 
