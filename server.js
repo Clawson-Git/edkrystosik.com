@@ -478,7 +478,7 @@ function listNotesForSitemap() {
     .map((n) => ({
       path: `/notes/${encodeURIComponent(n.slug).replace(/%2F/g, "/")}`,
       title: n.title,
-      lastmod: (n.updated_at || n.date || "").split("T")[0],
+      lastmod: (n.updated_at || n.date || "").split("T")[0].split(" ")[0],
     }));
 }
 
