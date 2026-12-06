@@ -7,6 +7,7 @@ import Home from "./pages/Home";
 import Notes from "./pages/Notes";
 import NoteDetail from "./pages/NoteDetail";
 import LegalPage from "./pages/LegalPage";
+import SitemapPage from "./pages/SitemapPage";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -28,6 +29,7 @@ export default function App() {
           <Route path="/notes/:slug" element={<NoteDetail />} />
           <Route path="/privacy" element={<LegalPage page="privacy" />} />
           <Route path="/terms" element={<LegalPage page="terms" />} />
+          <Route path="/sitemap" element={<SitemapPage />} />
         </Routes>
         <Footer />
       </div>
