@@ -28,6 +28,12 @@ export default function Footer() {
           <Link to="/terms" className="hover:text-brand-500 transition-colors">
             Terms
           </Link>
+          <Link to="/sitemap" className="hover:text-brand-500 transition-colors">
+            Sitemap
+          </Link>
+          <a href="/sitemap.xml" className="hover:text-brand-500 transition-colors">
+            sitemap.xml
+          </a>
         </div>
         <p className="font-mono text-xs">Reno, NV — Near Lake Tahoe & the Bay Area</p>
       </div>

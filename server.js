@@ -459,43 +459,43 @@ app.post("/api/a2a", (req, res) => {
   return res.json(message);
 });
 
-// --- Sitemap ---
+// --- Sitemaps: /sitemap.xml and the HTML sitemap at /sitemap ---
+// One list for both. Notes come from the database, so a new note shows up in
+// both sitemaps as soon as it is published; add new static pages to STATIC_PAGES.
+
+const STATIC_PAGES = [
+  { path: "/", title: "Home", changefreq: "monthly", priority: "1.0" },
+  { path: "/notes", title: "Notes", changefreq: "weekly", priority: "0.8" },
+  { path: "/privacy", title: "Privacy Policy", changefreq: "yearly", priority: "0.3" },
+  { path: "/terms", title: "Terms of Use", changefreq: "yearly", priority: "0.3" },
+  { path: "/sitemap", title: "Sitemap", changefreq: "monthly", priority: "0.2" },
+];
+
+function listNotesForSitemap() {
+  return db
+    .prepare("SELECT slug, title, updated_at, date FROM notes ORDER BY date DESC")
+    .all()
+    .map((n) => ({
+      path: `/notes/${encodeURIComponent(n.slug).replace(/%2F/g, "/")}`,
+      title: n.title,
+      lastmod: (n.updated_at || n.date || "").split("T")[0],
+    }));
+}
 
 app.get("/sitemap.xml", (_req, res) => {
-  const notes = db
-    .prepare("SELECT slug, updated_at, date FROM notes ORDER BY date DESC")
-    .all();
-
-  const urls = [
-    `  <url>
-    <loc>https://edkrystosik.com/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>1.0</priority>
-  </url>`,
-    `  <url>
-    <loc>https://edkrystosik.com/notes</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>`,
-    `  <url>
-    <loc>https://edkrystosik.com/privacy</loc>
-    <changefreq>yearly</changefreq>
-    <priority>0.3</priority>
-  </url>`,
-    `  <url>
-    <loc>https://edkrystosik.com/terms</loc>
-    <changefreq>yearly</changefreq>
-    <priority>0.3</priority>
-  </url>`,
-    ...notes.map((n) => {
-      const lastmod = (n.updated_at || n.date || "").split("T")[0];
-      const encodedSlug = encodeURIComponent(n.slug).replace(/%2F/g, "/");
-      return `  <url>
-    <loc>https://edkrystosik.com/notes/${encodedSlug}</loc>${lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : ""}
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+  const urlEntry = (path, extra) => `  <url>
+    <loc>https://edkrystosik.com${path}</loc>${extra}
   </url>`;
-    }),
+  const urls = [
+    ...STATIC_PAGES.map((p) =>
+      urlEntry(p.path, `\n    <changefreq>${p.changefreq}</changefreq>\n    <priority>${p.priority}</priority>`)
+    ),
+    ...listNotesForSitemap().map((n) =>
+      urlEntry(
+        n.path,
+        `${n.lastmod ? `\n    <lastmod>${n.lastmod}</lastmod>` : ""}\n    <changefreq>monthly</changefreq>\n    <priority>0.6</priority>`
+      )
+    ),
   ];
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -505,6 +505,35 @@ ${urls.join("\n")}
 
   res.set("Content-Type", "application/xml");
   res.send(xml);
+});
+
+// HTML sitemap. Rendered into #root so plain GET requests and crawlers see every
+// link; React (src/pages/SitemapPage.jsx) replaces it on load with the same list.
+app.get(["/sitemap", "/sitemap/"], (_req, res) => {
+  if (!INDEX_HTML_TEMPLATE) {
+    return res.sendFile(indexHtmlPath);
+  }
+  const li = (p) => `<li><a href="${escapeHtml(p.path)}">${escapeHtml(p.title)}</a></li>`;
+  const notes = listNotesForSitemap();
+  const body =
+    `<h1>Sitemap</h1><p>Every page on edkrystosik.com. Also available as <a href="/sitemap.xml">sitemap.xml</a>.</p>` +
+    `<h2>Pages</h2><ul>${STATIC_PAGES.map(li).join("")}</ul>` +
+    (notes.length ? `<h2>Notes</h2><ul>${notes.map(li).join("")}</ul>` : "");
+  let html = injectMeta(INDEX_HTML_TEMPLATE, {
+    title: "Sitemap | Ed Krystosik",
+    description: "Every page on edkrystosik.com in one list: home, notes, and legal pages.",
+    canonical: "https://edkrystosik.com/sitemap",
+    ogTitle: "Sitemap | Ed Krystosik",
+    ogDescription: "Every page on edkrystosik.com in one list: home, notes, and legal pages.",
+    ogUrl: "https://edkrystosik.com/sitemap",
+    ogType: "website",
+  });
+  html = html.replace(
+    '<div id="root"></div>',
+    () =>
+      `<div id="root"><section class="pt-32 pb-24 px-6 min-h-screen"><div class="max-w-3xl mx-auto"><div class="${LEGAL_PROSE_CLASSES}">${body}</div></div></section></div>`
+  );
+  res.send(html);
 });
 
 // --- SEO meta injection routes (before static files + SPA catch-all) ---
