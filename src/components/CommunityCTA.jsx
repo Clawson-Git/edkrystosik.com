@@ -12,7 +12,7 @@ export default function CommunityCTA() {
             AI Transformation Hub - Free
           </p>
           <h3 className="text-xl font-bold text-base-900 mb-2">
-            Start the mini course: Outcomes, Not Tasks
+            Start the mini course: Your First AI Agent Team
           </h3>
           <p className="text-base-500 leading-relaxed mb-4">
             Four lessons on briefing AI agents on the result you need instead
