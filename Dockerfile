@@ -25,7 +25,13 @@ COPY server.js .
 COPY content ./content
 COPY --from=build /app/dist ./dist
 
-RUN mkdir -p /data
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+
+# su-exec: used once at start to drop from root to the "node" user.
+RUN apk add --no-cache su-exec \
+  && chmod 755 /usr/local/bin/docker-entrypoint.sh \
+  && mkdir -p /data \
+  && chown node:node /data
 
 ENV NODE_ENV=production
 ENV PORT=3001
@@ -33,4 +39,7 @@ ENV DATA_DIR=/data
 
 EXPOSE 3001
 
+# Starts as root only to hand the mounted /data volume to "node", then runs
+# the server as "node" (see docker-entrypoint.sh).
+ENTRYPOINT ["docker-entrypoint.sh"]
 CMD ["node", "server.js"]
