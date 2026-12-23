@@ -3,6 +3,7 @@ import { useParams, Link, Navigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 import { marked } from "marked";
+import DOMPurify from "dompurify";
 import NewsletterCTA from "../components/NewsletterCTA";
 import CommunityCTA from "../components/CommunityCTA";
 
@@ -56,8 +57,17 @@ export default function NoteDetail() {
     );
   }
 
-  // Content is authored by Ed via the secured API (not user-generated)
-  const contentHtml = { __html: marked.parse(note.content) };
+  // Notes are written through the keyed API, but the HTML is still cleaned
+  // before it goes into the page: plain HTML only, no script, no event
+  // handler, no SVG or MathML, no form, no inline style. A leaked key must
+  // not become a script or a fake sign-in form on the site.
+  const contentHtml = {
+    __html: DOMPurify.sanitize(marked.parse(note.content), {
+      USE_PROFILES: { html: true },
+      FORBID_TAGS: ["style", "form", "input", "button", "textarea", "select", "option"],
+      FORBID_ATTR: ["style"],
+    }),
+  };
 
   return (
     <section className="pt-32 pb-24 px-6 min-h-screen">

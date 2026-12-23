@@ -223,10 +223,31 @@ app.use((_req, res, next) => {
   next();
 });
 
-// 2. Security headers. Loose CSP because Google Fonts + inline JSON-LD + the React bundle.
+// 2. Security headers, with a browser policy (CSP): scripts only from this
+// site, styles from this site and Google Fonts, fonts from Google Fonts,
+// images from this site, data: and https (notes may show outside images).
+// The JSON-LD block is data, not script, so the policy does not touch it.
+// A page that needs a new outside source must add it here first.
 app.use(
   helmet({
-    contentSecurityPolicy: false,
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        scriptSrcAttr: ["'none'"],
+        styleSrc: ["'self'", "https://fonts.googleapis.com"],
+        fontSrc: ["'self'", "https://fonts.gstatic.com"],
+        imgSrc: ["'self'", "data:", "https:"],
+        connectSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        frameSrc: ["'none'"],
+        frameAncestors: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+        upgradeInsecureRequests: [],
+      },
+    },
     crossOriginEmbedderPolicy: false,
     crossOriginResourcePolicy: { policy: "cross-origin" },
   })
