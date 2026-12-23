@@ -235,7 +235,57 @@ app.use(
 // 3. Compression for HTML/JSON/JS/CSS. Skips already-compressed binaries.
 app.use(compression());
 
-app.use(cors());
+// 4. Cross-origin reads only. Other sites may GET the public pages, notes and
+// discovery files from a browser; they get no CORS headers for a write
+// (POST, PUT, DELETE) or its preflight.
+const corsForReads = cors({ methods: ["GET", "HEAD"] });
+app.use((req, res, next) => {
+  if (req.method === "GET" || req.method === "HEAD") return corsForReads(req, res, next);
+  next();
+});
+
+// 5. Limit on writes (every method other than GET, HEAD, OPTIONS), counted
+// before the body is read: per client address and for all clients together,
+// in one-minute windows. Kept in memory: the site runs on one machine.
+const WRITE_WINDOW_MS = 60 * 1000;
+const WRITE_LIMIT_PER_CLIENT = 30;
+const WRITE_LIMIT_ALL = 600;
+const WRITE_CLIENTS_MAX = 10000;
+const writeCounts = new Map();
+let writeWindowStart = Date.now();
+let writeTotal = 0;
+
+function clientAddress(req) {
+  // Fly's proxy sets Fly-Client-IP; without it (local run) use the socket.
+  const fly = req.headers["fly-client-ip"];
+  if (typeof fly === "string" && fly.length > 0 && fly.length <= 45) return fly;
+  return (req.socket && req.socket.remoteAddress) || "unknown";
+}
+
+app.use((req, res, next) => {
+  if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") return next();
+  const now = Date.now();
+  if (now - writeWindowStart >= WRITE_WINDOW_MS) {
+    writeCounts.clear();
+    writeTotal = 0;
+    writeWindowStart = now;
+  }
+  const key = clientAddress(req);
+  const seen = writeCounts.get(key) || 0;
+  const tableFull = seen === 0 && writeCounts.size >= WRITE_CLIENTS_MAX;
+  if (seen >= WRITE_LIMIT_PER_CLIENT || writeTotal >= WRITE_LIMIT_ALL || tableFull) {
+    const wait = Math.max(1, Math.ceil((writeWindowStart + WRITE_WINDOW_MS - now) / 1000));
+    return res
+      .status(429)
+      .set("Retry-After", String(wait))
+      .set("Cache-Control", "no-store")
+      .json({ error: "Too many requests" });
+  }
+  writeCounts.set(key, seen + 1);
+  writeTotal += 1;
+  next();
+});
+
 app.use(express.json());
 
 function requireAuth(req, res, next) {
