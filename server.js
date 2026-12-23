@@ -274,7 +274,7 @@ app.get("/api/notes/:slug", (req, res) => {
 // --- Protected routes ---
 
 app.post("/api/notes", requireAuth, (req, res) => {
-  const { title, date, tags, summary, content, slug } = req.body;
+  const { title, date, tags, summary, content, slug } = req.body || {};
 
   if (!title || !summary || !content) {
     return res
@@ -315,7 +315,7 @@ app.put("/api/notes/:slug", requireAuth, (req, res) => {
   const existing = db.prepare("SELECT * FROM notes WHERE slug = ?").get(slug);
   if (!existing) return res.status(404).json({ error: "Note not found" });
 
-  const { title, date, tags, summary, content } = req.body;
+  const { title, date, tags, summary, content } = req.body || {};
   db.prepare(
     `UPDATE notes SET
        title = coalesce(?, title),
@@ -425,9 +425,21 @@ app.post("/api/a2a", (req, res) => {
   }
 
   // Pull the user's text from an A2A message/send envelope (best-effort).
-  const parts = (params && params.message && params.message.parts) || [];
+  // `parts` must be a list: anything else gets a plain JSON-RPC error, not a crash.
+  const rawParts = params && params.message && params.message.parts;
+  if (rawParts != null && !Array.isArray(rawParts)) {
+    return res.status(400).json({
+      jsonrpc: "2.0",
+      id,
+      error: { code: -32602, message: "Invalid params: message.parts must be a list" },
+    });
+  }
+  const parts = rawParts || [];
   const userText = parts
-    .map((p) => (typeof p === "string" ? p : p && p.text) || "")
+    .map((p) => {
+      if (typeof p === "string") return p;
+      return p && typeof p.text === "string" ? p.text : "";
+    })
     .join(" ")
     .toLowerCase();
 
@@ -811,6 +823,29 @@ app.use(
 // Anything else is a true 404 (no soft-404 with HTTP 200).
 app.get("/{*splat}", (_req, res) => {
   res.status(404).set("Cache-Control", "no-store").send(renderNotFound());
+});
+
+// --- Errors ---
+// One plain JSON answer for every error (broken JSON, body too large, a bug in
+// a route). No stack trace and no file path reaches the visitor; the details
+// of a server error go to the log only.
+
+const ERROR_TEXT = {
+  400: "Bad request",
+  404: "Not found",
+  413: "Request body too large",
+  415: "Unsupported media type",
+};
+
+app.use((err, _req, res, next) => {
+  if (res.headersSent) return next(err);
+  const raw = err && (err.status || err.statusCode);
+  const status = Number.isInteger(raw) && raw >= 400 && raw < 600 ? raw : 500;
+  if (status >= 500) console.error(err);
+  res
+    .status(status)
+    .set("Cache-Control", "no-store")
+    .json({ error: ERROR_TEXT[status] || (status >= 500 ? "Server error" : "Request error") });
 });
 
 // --- Start ---

@@ -27,6 +27,7 @@ COPY --from=build /app/dist ./dist
 
 RUN mkdir -p /data
 
+ENV NODE_ENV=production
 ENV PORT=3001
 ENV DATA_DIR=/data
 
