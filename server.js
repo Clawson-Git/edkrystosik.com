@@ -42,6 +42,17 @@ db.exec(`
   )
 `);
 
+// Clicks on the short links (/go/...): one total per link per day, nothing else.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS go_clicks (
+    day TEXT NOT NULL,
+    link TEXT NOT NULL,
+    clicks INTEGER NOT NULL DEFAULT 0,
+    robots INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, link)
+  )
+`);
+
 // --- Read the built index.html once at startup ---
 
 const indexHtmlPath = join(__dirname, "dist", "index.html");
@@ -552,6 +563,104 @@ app.post("/api/a2a", (req, res) => {
     return res.json({ jsonrpc: "2.0", id, result: message });
   }
   return res.json(message);
+});
+
+// --- Short links: /go/<name> ---
+// Each name in content/go-links.json forwards to its one fixed target. Nothing
+// from the request reaches the target. An unknown name gets the normal 404.
+// To add a link: add a line to the file, run scripts/check-go-links.mjs, deploy.
+
+const GO_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const GO_TARGET_START = "https://www.skool.com/my-agent-academy-4999/";
+
+function loadGoLinks() {
+  const links = new Map();
+  try {
+    const list = JSON.parse(fs.readFileSync(join(__dirname, "content", "go-links.json"), "utf-8"));
+    for (const [name, target] of Object.entries(list)) {
+      if (GO_NAME.test(name) && typeof target === "string" && target.startsWith(GO_TARGET_START)) {
+        links.set(name, target);
+      } else {
+        console.error(`go-links.json: line skipped: ${name}`);
+      }
+    }
+  } catch (err) {
+    console.error("go-links.json not loaded, short links are off:", err.message);
+  }
+  return links;
+}
+
+const GO_LINKS = loadGoLinks();
+
+// Link previews and crawlers open links too. The browser name is read here to
+// put them in their own total, and is not kept. "Cubot" is a phone brand.
+const ROBOT =
+  /(?<!cu)bot|crawl|spider|slurp|preview|externalhit|meta-external|whatsapp|headless|curl|wget|python|axios|node|go-http|java\/|okhttp/i;
+
+function isRobot(req) {
+  const agent = req.headers["user-agent"];
+  const purpose = req.headers["sec-purpose"] || req.headers.purpose || "";
+  return !agent || ROBOT.test(agent) || /prefetch|preview/i.test(purpose);
+}
+
+// The day in Pacific Time, YYYY-MM-DD.
+const goDay = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Los_Angeles",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+const addGoClick = db.prepare(`
+  INSERT INTO go_clicks (day, link, clicks, robots) VALUES (?, ?, ?, ?)
+  ON CONFLICT (day, link) DO UPDATE SET
+    clicks = clicks + excluded.clicks,
+    robots = robots + excluded.robots
+`);
+
+app.get("/go/:name", (req, res, next) => {
+  const name = req.params.name.toLowerCase();
+  const target = GO_LINKS.get(name);
+  if (!target) return next();
+
+  if (req.method === "GET") {
+    try {
+      const robot = isRobot(req);
+      addGoClick.run(goDay.format(new Date()), name, robot ? 0 : 1, robot ? 1 : 0);
+    } catch (err) {
+      // A count that fails must not stop the visitor.
+      console.error("go click not counted:", err.message);
+    }
+  }
+
+  // The site-wide "no-referrer" on a forward would hide the first site from the
+  // target. Without the header the browser does what it does on a direct link.
+  res.removeHeader("Referrer-Policy");
+  // no-store: every click comes here and is counted.
+  res.set("Cache-Control", "no-store").redirect(302, target);
+});
+
+// The totals, for reading: numbers only. "days" holds the last 120 days with a
+// click; "links" holds every link with its total since the start.
+app.get("/api/go-clicks", (_req, res) => {
+  const totals = new Map(
+    db
+      .prepare("SELECT link, SUM(clicks) AS clicks, SUM(robots) AS robots FROM go_clicks GROUP BY link")
+      .all()
+      .map((row) => [row.link, row])
+  );
+  const firstDay = goDay.format(new Date(Date.now() - 119 * 24 * 60 * 60 * 1000));
+  res.set("Cache-Control", "no-store").json({
+    timezone: "America/Los_Angeles",
+    links: [...GO_LINKS.keys()].map((link) => ({
+      link: `/go/${link}`,
+      clicks: totals.get(link)?.clicks ?? 0,
+      robots: totals.get(link)?.robots ?? 0,
+    })),
+    days: db
+      .prepare("SELECT day, '/go/' || link AS link, clicks, robots FROM go_clicks WHERE day >= ? ORDER BY day DESC, link")
+      .all(firstDay),
+  });
 });
 
 // --- Sitemaps: /sitemap.xml and the HTML sitemap at /sitemap ---
