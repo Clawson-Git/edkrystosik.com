@@ -458,8 +458,20 @@ function mcpCallTool(name) {
   }
 }
 
+// Echo and print plain values only: String() and JSON.stringify throw on a
+// deeply nested value.
+function readRpc(body) {
+  const { id, method, params } = body || {};
+  return {
+    id: typeof id === "string" || typeof id === "number" ? id : null,
+    method: typeof method === "string" ? method : undefined,
+    hasMethod: Boolean(method),
+    params,
+  };
+}
+
 app.post("/api/mcp", (req, res) => {
-  const { id = null, method, params } = req.body || {};
+  const { id, method, params } = readRpc(req.body);
   const reply = (result) => res.json({ jsonrpc: "2.0", id, result });
   const fail = (code, message) =>
     res.json({ jsonrpc: "2.0", id, error: { code, message } });
@@ -475,7 +487,7 @@ app.post("/api/mcp", (req, res) => {
     return reply({ tools: MCP_TOOLS });
   }
   if (method === "tools/call") {
-    const name = params && params.name;
+    const name = params && typeof params.name === "string" ? params.name : undefined;
     const text = mcpCallTool(name);
     if (text === null) return fail(-32602, `Unknown tool: ${name}`);
     return reply({ content: [{ type: "text", text }] });
@@ -486,8 +498,8 @@ app.post("/api/mcp", (req, res) => {
 // --- Agent-readiness: read-only A2A endpoint ---
 
 app.post("/api/a2a", (req, res) => {
-  const { id = null, method, params } = req.body || {};
-  if (method && method !== "message/send") {
+  const { id, method, hasMethod, params } = readRpc(req.body);
+  if (hasMethod && method !== "message/send") {
     return res.json({
       jsonrpc: "2.0",
       id,
