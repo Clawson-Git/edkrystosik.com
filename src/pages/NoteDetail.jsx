@@ -86,7 +86,7 @@ export default function NoteDetail() {
           </Link>
 
           <div className="mb-10">
-            <div className="flex items-center gap-3 mb-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-3">
               <p className="font-mono text-xs text-base-400">
                 {formatDate(note.date)}
               </p>
@@ -99,7 +99,7 @@ export default function NoteDetail() {
                 </span>
               ))}
             </div>
-            <h1 className="text-3xl md:text-4xl font-bold text-base-900">
+            <h1 className="text-3xl md:text-4xl font-bold text-base-900 break-words">
               {note.title}
             </h1>
           </div>
