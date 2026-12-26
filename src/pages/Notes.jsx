@@ -71,8 +71,8 @@ export default function Notes() {
                 className="group block bg-base-white border border-base-200 rounded-xl p-6 md:p-8 hover:border-brand-300 hover:shadow-md transition-all duration-300"
               >
                 <div className="flex items-start justify-between gap-4">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-2">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-2">
                       <p className="font-mono text-xs text-base-400">
                         {formatDate(note.date)}
                       </p>
@@ -85,10 +85,10 @@ export default function Notes() {
                         </span>
                       ))}
                     </div>
-                    <h2 className="text-xl font-bold text-base-900 mb-2 group-hover:text-brand-600 transition-colors">
+                    <h2 className="text-xl font-bold text-base-900 mb-2 break-words group-hover:text-brand-600 transition-colors">
                       {note.title}
                     </h2>
-                    <p className="text-base-500 leading-relaxed">
+                    <p className="text-base-500 leading-relaxed break-words">
                       {note.summary}
                     </p>
                   </div>

@@ -5,7 +5,7 @@ export default function Footer() {
     <footer className="border-t border-base-200 py-8 px-6">
       <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-base-400">
         <p>&copy; {new Date().getFullYear()} Ed Krystosik</p>
-        <div className="flex items-center gap-5">
+        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 sm:flex-nowrap sm:justify-start">
           <a
             href="https://auditynow.com/audity-teams"
             target="_blank"
