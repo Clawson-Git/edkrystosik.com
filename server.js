@@ -72,9 +72,9 @@ try {
 //
 // Loading these packages takes seconds on the site machine, which stops when idle.
 // So the server listens first, and /go/ links are answered without them. The load
-// starts at the first page visit, or RENDERER_DELAY_MS after the start.
+// starts at the first page visit, not on a timer: it holds the server for as long as
+// it takes, and a /go/ click or a health check in that time would have to wait.
 
-const RENDERER_DELAY_MS = 3000;
 let renderApp = null;
 let serverPurify = null;
 let rendererLoad = null;
@@ -1118,5 +1118,4 @@ app.use((err, _req, res, next) => {
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`Server running on 0.0.0.0:${PORT}`);
-  setTimeout(rendererReady, RENDERER_DELAY_MS);
 });
