@@ -72,8 +72,9 @@ try {
 //
 // Loading these packages takes seconds on the site machine, which stops when idle.
 // So the server listens first, and /go/ links are answered without them. The load
-// starts at the first page visit, not on a timer: it holds the server for as long as
-// it takes, and a /go/ click or a health check in that time would have to wait.
+// starts at the first visit of a page that is not saved yet (see "Saved pages"), not
+// on a timer after the start: it holds the server for as long as it takes, and a /go/
+// click or a health check in that time would have to wait.
 
 let renderApp = null;
 let serverPurify = null;
@@ -87,6 +88,7 @@ async function loadRenderer() {
     const { default: createDOMPurify } = await import("dompurify");
     serverPurify = createDOMPurify(new JSDOM("").window);
     renderApp = render;
+    void drawMissingPages();
   } catch (err) {
     console.warn("server render is off, pages are drawn in the browser only:", err.message);
   }
@@ -98,24 +100,130 @@ function rendererReady() {
   return rendererLoad;
 }
 
-// Runs before a page route reads its data, so a note that changes during the
-// load cannot leave an old page in drawnPages.
-async function waitForRenderer(_req, _res, next) {
-  await rendererReady();
-  next();
+// Runs before a page route. A saved page is sent at once; without one the visit waits
+// for the renderer. The route reads its data after this, so a note that changes
+// during the load cannot leave an old page behind.
+function pageReady(readPage) {
+  return async (req, _res, next) => {
+    const page = readPage(req);
+    if (page && !renderApp && !keptPage(page.url, page.data)) await rendererReady();
+    next();
+  };
 }
+
+// --- Saved pages ---
+// A drawn page is also saved as a file next to the database, so the first visit after
+// the machine slept is answered without the renderer. The notes live in the database,
+// not in the image, so the files are written here and not in the Docker build.
+//
+// The file name is a hash of everything the page is made from: this build, the year in
+// the footer, the address and the data. After a deploy or a change to a note the name
+// is a different one, so an old file is never sent. Without DATA_DIR nothing is saved.
+
+const PAGES_DIR = process.env.DATA_DIR ? join(process.env.DATA_DIR, "pages") : null;
+const PAGE_FILE = /^[0-9a-f]{64}\.(html|tmp)$/;
+const DRAW_PAUSE_MS = 500;
+
+const sha256 = (text) => crypto.createHash("sha256").update(text).digest("hex");
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+let buildHash = null;
+function readBuildHash() {
+  const files = ["server.js", "pnpm-lock.yaml", "dist/index.html", "dist-server/entry-server.js"];
+  buildHash ??= sha256(
+    [process.version, ...files.map((f) => sha256(fs.readFileSync(join(__dirname, f))))].join("\n")
+  );
+  return buildHash;
+}
+
+function pageFile(url, data) {
+  const year = new Date().getFullYear();
+  return join(PAGES_DIR, `${sha256(JSON.stringify([readBuildHash(), year, url, data]))}.html`);
+}
+
+// First line: hash of the rest, so a file that was cut off or damaged is not used.
+function readSavedPage(url, data) {
+  if (!PAGES_DIR) return null;
+  try {
+    const text = fs.readFileSync(pageFile(url, data), "utf-8");
+    const drawn = text.slice(65);
+    return text.slice(0, 65) === `${sha256(drawn)}\n` ? drawn : null;
+  } catch {
+    return null;
+  }
+}
+
+let saveFailed = false;
+function savePage(url, data, drawn) {
+  if (!PAGES_DIR) return;
+  try {
+    const file = pageFile(url, data);
+    const temp = file.replace(/html$/, "tmp");
+    fs.mkdirSync(PAGES_DIR, { recursive: true });
+    fs.writeFileSync(temp, `${sha256(drawn)}\n${drawn}`);
+    fs.renameSync(temp, file);
+  } catch (err) {
+    if (!saveFailed) console.warn("pages are not saved, each start draws them again:", err.message);
+    saveFailed = true;
+  }
+}
+
+// Draws every page that has no good file yet, one at a time with a pause, so visitors
+// and the health check get their turn. Then removes the files no page uses any more.
+// Runs after the renderer has loaded and after every write to /api/notes.
+let drawing = false;
+async function drawMissingPages() {
+  if (drawing || !PAGES_DIR) return;
+  drawing = true;
+  try {
+    const checked = new Set(); // each file is tried once, also when it cannot be saved
+    for (;;) {
+      await pause(DRAW_PAUSE_MS);
+      // Read again at each step: a note can change in the pause.
+      const page = listDrawnPages().find((p) => {
+        const file = pageFile(p.url, p.data);
+        if (checked.has(file)) return false;
+        checked.add(file);
+        return !readSavedPage(p.url, p.data);
+      });
+      if (!page) break;
+      drawPage(page.url, page.data);
+    }
+    const used = new Set(listDrawnPages().map((p) => pageFile(p.url, p.data)));
+    for (const name of fs.readdirSync(PAGES_DIR)) {
+      const file = join(PAGES_DIR, name);
+      if (PAGE_FILE.test(name) && !used.has(file)) fs.unlinkSync(file);
+    }
+  } catch (err) {
+    console.warn("saved pages are not complete:", err.message);
+  } finally {
+    drawing = false;
+  }
+}
+
+// Every write to /api/notes calls this: forget the drawn pages, then draw the changed ones.
+function notesChanged() {
+  drawnPages.clear();
+  if (PAGES_DIR) void rendererReady().then(drawMissingPages);
+}
+
+// --- Drawing a page ---
 
 // Each page is drawn once and kept, because a draw costs time and memory.
 // Only pages that exist get here, so the store holds one entry per page.
 // Every write to /api/notes empties it.
 const drawnPages = new Map();
 
-// Put the rendered page into #root and add the data the render used, so the
-// browser starts from the same data. `data` is the notes list or one note.
-function renderIntoRoot(html, url, data) {
-  if (!renderApp) return html;
-  const kept = drawnPages.get(url);
-  if (kept) return html.replace('<div id="root"></div>', () => kept);
+function keptPage(url, data) {
+  const kept = drawnPages.get(url) || readSavedPage(url, data);
+  if (kept) drawnPages.set(url, kept);
+  return kept;
+}
+
+// The rendered page inside #root plus the data the render used, so the browser
+// starts from the same data. `data` is the notes list or one note.
+function drawPage(url, data) {
+  if (!renderApp) return null;
   try {
     const markup = renderApp(url, data, serverPurify);
     const json = JSON.stringify(data === undefined ? null : data)
@@ -124,12 +232,43 @@ function renderIntoRoot(html, url, data) {
       .replace(/\u2029/g, "\\u2029");
     const drawn = `<div id="root" data-ssr>${markup}</div><script type="application/json" id="ssr-data">${json}</script>`;
     drawnPages.set(url, drawn);
-    return html.replace('<div id="root"></div>', () => drawn);
+    savePage(url, data, drawn);
+    return drawn;
   } catch (err) {
     console.error(`server render failed for ${url}:`, err);
-    return html;
+    return null;
   }
 }
+
+function renderIntoRoot(html, url, data) {
+  const drawn = keptPage(url, data) || drawPage(url, data);
+  return drawn ? html.replace('<div id="root"></div>', () => drawn) : html;
+}
+
+// The data of the drawn pages. The page routes and the saved pages both read it here.
+function readNote(slug) {
+  const row = db.prepare("SELECT * FROM notes WHERE slug = ?").get(slug);
+  return row && { ...row, tags: JSON.parse(row.tags) };
+}
+
+function readNotesList() {
+  return db
+    .prepare("SELECT id, slug, title, date, tags, summary FROM notes ORDER BY date DESC")
+    .all()
+    .map((row) => ({ ...row, tags: JSON.parse(row.tags) }));
+}
+
+const homePage = () => ({ url: "/", data: null });
+const notesPage = () => ({ url: "/notes", data: { notes: readNotesList() } });
+const notePage = (slug) => {
+  const note = readNote(slug);
+  return note ? { url: `/notes/${note.slug}`, data: { note } } : null;
+};
+const listDrawnPages = () => [
+  homePage(),
+  notesPage(),
+  ...readNotesList().map((n) => notePage(n.slug)),
+];
 
 // --- Helpers ---
 
@@ -447,7 +586,7 @@ app.post("/api/notes", requireAuth, (req, res) => {
       `INSERT INTO notes (id, slug, title, date, tags, summary, content)
        VALUES (?, ?, ?, ?, ?, ?, ?)`
     ).run(id, noteSlug, title, noteDate, noteTags, summary, content);
-    drawnPages.clear();
+    notesChanged();
 
     const note = db.prepare("SELECT * FROM notes WHERE id = ?").get(id);
     res.status(201).json({ ...note, tags: JSON.parse(note.tags) });
@@ -484,7 +623,7 @@ app.put("/api/notes/:slug", requireAuth, (req, res) => {
     content || null,
     slug
   );
-  drawnPages.clear();
+  notesChanged();
 
   const note = db.prepare("SELECT * FROM notes WHERE slug = ?").get(slug);
   res.json({ ...note, tags: JSON.parse(note.tags) });
@@ -495,7 +634,7 @@ app.delete("/api/notes/:slug", requireAuth, (req, res) => {
   const result = db.prepare("DELETE FROM notes WHERE slug = ?").run(slug);
   if (result.changes === 0)
     return res.status(404).json({ error: "Note not found" });
-  drawnPages.clear();
+  notesChanged();
   res.json({ deleted: true });
 });
 
@@ -814,7 +953,7 @@ app.get(["/sitemap", "/sitemap/"], (_req, res) => {
 // --- SEO meta injection routes (before static files + SPA catch-all) ---
 
 // Homepage: /
-app.get("/", waitForRenderer, (req, res) => {
+app.get("/", pageReady(homePage), (req, res) => {
   // Markdown content negotiation: agents sending `Accept: text/markdown` get the
   // Markdown sibling; browsers (Accept: text/html) fall through to the SPA.
   const accept = req.headers.accept || "";
@@ -893,7 +1032,7 @@ app.get("/", waitForRenderer, (req, res) => {
 });
 
 // Blog post: /notes/:slug
-app.get("/notes/:rawSlug", waitForRenderer, (req, res) => {
+app.get("/notes/:rawSlug", pageReady((req) => notePage(req.params.rawSlug)), (req, res) => {
   if (!INDEX_HTML_TEMPLATE) {
     return res.sendFile(indexHtmlPath);
   }
@@ -906,8 +1045,7 @@ app.get("/notes/:rawSlug", waitForRenderer, (req, res) => {
     return res.redirect(301, `/notes/${slug}`);
   }
 
-  const row = db.prepare("SELECT * FROM notes WHERE slug = ?").get(slug);
-  const note = row && { ...row, tags: JSON.parse(row.tags) };
+  const note = readNote(slug);
 
   if (!note) {
     res.status(404).set("Cache-Control", "no-store").send(renderNotFound());
@@ -958,7 +1096,7 @@ app.get("/notes/:rawSlug", waitForRenderer, (req, res) => {
 });
 
 // Blog index: /notes
-app.get("/notes", waitForRenderer, (_req, res) => {
+app.get("/notes", pageReady(notesPage), (_req, res) => {
   if (!INDEX_HTML_TEMPLATE) {
     return res.sendFile(indexHtmlPath);
   }
@@ -988,11 +1126,7 @@ app.get("/notes", waitForRenderer, (_req, res) => {
     },
   });
 
-  const notes = db
-    .prepare("SELECT id, slug, title, date, tags, summary FROM notes ORDER BY date DESC")
-    .all()
-    .map((row) => ({ ...row, tags: JSON.parse(row.tags) }));
-  res.send(renderIntoRoot(html, "/notes", { notes }));
+  res.send(renderIntoRoot(html, "/notes", { notes: readNotesList() }));
 });
 
 // --- Legal pages: /privacy and /terms ---
