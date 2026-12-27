@@ -69,18 +69,40 @@ try {
 // script gets the full text. The browser then attaches React to that HTML.
 // If the bundle or a package it needs does not load, or a render fails, the page
 // falls back to the empty #root it had before, which the browser fills as it always did.
+//
+// Loading these packages takes seconds on the site machine, which stops when idle.
+// So the server listens first, and /go/ links are answered without them. The load
+// starts at the first page visit, or RENDERER_DELAY_MS after the start.
 
+const RENDERER_DELAY_MS = 3000;
 let renderApp = null;
 let serverPurify = null;
-try {
-  const { render } = await import("./dist-server/entry-server.js");
-  // DOMPurify needs a DOM; jsdom gives it one on the server. Same settings as the browser.
-  const { JSDOM } = await import("jsdom");
-  const { default: createDOMPurify } = await import("dompurify");
-  serverPurify = createDOMPurify(new JSDOM("").window);
-  renderApp = render;
-} catch (err) {
-  console.warn("server render is off, pages are drawn in the browser only:", err.message);
+let rendererLoad = null;
+
+async function loadRenderer() {
+  try {
+    const { render } = await import("./dist-server/entry-server.js");
+    // DOMPurify needs a DOM; jsdom gives it one on the server. Same settings as the browser.
+    const { JSDOM } = await import("jsdom");
+    const { default: createDOMPurify } = await import("dompurify");
+    serverPurify = createDOMPurify(new JSDOM("").window);
+    renderApp = render;
+  } catch (err) {
+    console.warn("server render is off, pages are drawn in the browser only:", err.message);
+  }
+}
+
+// Loads once; every caller waits for the same load. It never rejects.
+function rendererReady() {
+  rendererLoad ??= loadRenderer();
+  return rendererLoad;
+}
+
+// Runs before a page route reads its data, so a note that changes during the
+// load cannot leave an old page in drawnPages.
+async function waitForRenderer(_req, _res, next) {
+  await rendererReady();
+  next();
 }
 
 // Each page is drawn once and kept, because a draw costs time and memory.
@@ -792,7 +814,7 @@ app.get(["/sitemap", "/sitemap/"], (_req, res) => {
 // --- SEO meta injection routes (before static files + SPA catch-all) ---
 
 // Homepage: /
-app.get("/", (req, res) => {
+app.get("/", waitForRenderer, (req, res) => {
   // Markdown content negotiation: agents sending `Accept: text/markdown` get the
   // Markdown sibling; browsers (Accept: text/html) fall through to the SPA.
   const accept = req.headers.accept || "";
@@ -871,7 +893,7 @@ app.get("/", (req, res) => {
 });
 
 // Blog post: /notes/:slug
-app.get("/notes/:rawSlug", (req, res) => {
+app.get("/notes/:rawSlug", waitForRenderer, (req, res) => {
   if (!INDEX_HTML_TEMPLATE) {
     return res.sendFile(indexHtmlPath);
   }
@@ -936,7 +958,7 @@ app.get("/notes/:rawSlug", (req, res) => {
 });
 
 // Blog index: /notes
-app.get("/notes", (_req, res) => {
+app.get("/notes", waitForRenderer, (_req, res) => {
   if (!INDEX_HTML_TEMPLATE) {
     return res.sendFile(indexHtmlPath);
   }
@@ -1096,4 +1118,5 @@ app.use((err, _req, res, next) => {
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`Server running on 0.0.0.0:${PORT}`);
+  setTimeout(rendererReady, RENDERER_DELAY_MS);
 });
