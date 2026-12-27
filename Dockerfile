@@ -24,6 +24,7 @@ RUN pnpm install --frozen-lockfile --prod
 COPY server.js .
 COPY content ./content
 COPY --from=build /app/dist ./dist
+COPY --from=build /app/dist-server ./dist-server
 
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 

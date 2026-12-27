@@ -8,6 +8,8 @@ import crypto from "crypto";
 import fs from "fs";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
+import { JSDOM } from "jsdom";
+import createDOMPurify from "dompurify";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -61,6 +63,43 @@ try {
   INDEX_HTML_TEMPLATE = fs.readFileSync(indexHtmlPath, "utf-8");
 } catch {
   console.warn("dist/index.html not found - meta injection disabled until build");
+}
+
+// --- Server render of the React pages ---
+// The built server bundle (pnpm build writes dist-server/entry-server.js) draws
+// a page into HTML. The HTML goes inside #root, so a reader that runs no
+// script gets the full text. The browser then attaches React to that HTML.
+// If the bundle is missing or a render fails, the page falls back to the empty
+// #root it had before, which the browser fills as it always did.
+
+let renderApp = null;
+try {
+  ({ render: renderApp } = await import("./dist-server/entry-server.js"));
+} catch {
+  console.warn("dist-server/entry-server.js not found - pages are not rendered on the server until build");
+}
+
+// DOMPurify needs a DOM; jsdom gives it one on the server. Same settings as the browser.
+const serverPurify = renderApp ? createDOMPurify(new JSDOM("").window) : null;
+
+// Put the rendered page into #root and add the data the render used, so the
+// browser starts from the same data. `data` is the notes list or one note.
+function renderIntoRoot(html, url, data) {
+  if (!renderApp) return html;
+  try {
+    const markup = renderApp(url, data, serverPurify);
+    const json = JSON.stringify(data === undefined ? null : data)
+      .replace(/</g, "\\u003c")
+      .replace(/\u2028/g, "\\u2028")
+      .replace(/\u2029/g, "\\u2029");
+    return html.replace(
+      '<div id="root"></div>',
+      () => `<div id="root" data-ssr>${markup}</div><script type="application/json" id="ssr-data">${json}</script>`
+    );
+  } catch (err) {
+    console.error(`server render failed for ${url}:`, err);
+    return html;
+  }
 }
 
 // --- Helpers ---
@@ -818,7 +857,7 @@ app.get("/", (req, res) => {
     },
   });
 
-  res.send(html);
+  res.send(renderIntoRoot(html, "/", null));
 });
 
 // Blog post: /notes/:slug
@@ -835,9 +874,8 @@ app.get("/notes/:rawSlug", (req, res) => {
     return res.redirect(301, `/notes/${slug}`);
   }
 
-  const note = db
-    .prepare("SELECT slug, title, date, summary FROM notes WHERE slug = ?")
-    .get(slug);
+  const row = db.prepare("SELECT * FROM notes WHERE slug = ?").get(slug);
+  const note = row && { ...row, tags: JSON.parse(row.tags) };
 
   if (!note) {
     res.status(404).set("Cache-Control", "no-store").send(renderNotFound());
@@ -884,7 +922,7 @@ app.get("/notes/:rawSlug", (req, res) => {
     },
   });
 
-  res.send(html);
+  res.send(renderIntoRoot(html, `/notes/${note.slug}`, { note }));
 });
 
 // Blog index: /notes
@@ -918,7 +956,11 @@ app.get("/notes", (_req, res) => {
     },
   });
 
-  res.send(html);
+  const notes = db
+    .prepare("SELECT id, slug, title, date, tags, summary FROM notes ORDER BY date DESC")
+    .all()
+    .map((row) => ({ ...row, tags: JSON.parse(row.tags) }));
+  res.send(renderIntoRoot(html, "/notes", { notes }));
 });
 
 // --- Legal pages: /privacy and /terms ---

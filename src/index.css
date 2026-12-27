@@ -46,3 +46,20 @@ body {
   background-color: var(--color-brand-500);
   color: white;
 }
+
+/* A page the server wrote into #root (data-ssr): a browser that runs scripts
+   hides it until React has attached (main.jsx), so the entrance animation
+   looks as it always did. A browser without scripts shows the text at once.
+   If the script never loads, the page shows itself after 3 seconds. */
+@media (scripting: enabled) {
+  #root[data-ssr] {
+    visibility: hidden;
+    animation: ssr-reveal 0s 3s forwards;
+  }
+}
+
+@keyframes ssr-reveal {
+  to {
+    visibility: visible;
+  }
+}

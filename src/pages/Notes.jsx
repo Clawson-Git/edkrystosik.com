@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
+import { useSsr } from "../ssr";
 
 function formatDate(iso) {
   return new Date(iso + "T00:00:00").toLocaleDateString("en-US", {
@@ -12,8 +13,11 @@ function formatDate(iso) {
 }
 
 export default function Notes() {
-  const [notes, setNotes] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { data: ssrData } = useSsr();
+  // The server sends the list inside the page: start from it.
+  const ssrNotes = ssrData && Array.isArray(ssrData.notes) ? ssrData.notes : null;
+  const [notes, setNotes] = useState(ssrNotes || []);
+  const [loading, setLoading] = useState(!ssrNotes);
 
   useEffect(() => {
     fetch("/api/notes")
