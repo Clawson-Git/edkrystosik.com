@@ -17,5 +17,5 @@ export function render(url, data, purify) {
   // style attributes. The browser policy (CSP) blocks inline style attributes
   // and logs an error for each one, so leave them out; the browser sets the
   // same start state from script when it attaches to the page (main.jsx).
-  return html.replace(/ style="opacity:0(?:;transform:[^"]*)?"/g, "");
+  return html.replace(/ style="opacity:0(?:;transform:[^"<>]*)?"/g, "");
 }
