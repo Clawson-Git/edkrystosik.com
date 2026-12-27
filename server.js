@@ -63,6 +63,52 @@ try {
   console.warn("dist/index.html not found - meta injection disabled until build");
 }
 
+// --- Server render of the React pages ---
+// The built server bundle (pnpm build writes dist-server/entry-server.js) draws
+// a page into HTML. The HTML goes inside #root, so a reader that runs no
+// script gets the full text. The browser then attaches React to that HTML.
+// If the bundle or a package it needs does not load, or a render fails, the page
+// falls back to the empty #root it had before, which the browser fills as it always did.
+
+let renderApp = null;
+let serverPurify = null;
+try {
+  const { render } = await import("./dist-server/entry-server.js");
+  // DOMPurify needs a DOM; jsdom gives it one on the server. Same settings as the browser.
+  const { JSDOM } = await import("jsdom");
+  const { default: createDOMPurify } = await import("dompurify");
+  serverPurify = createDOMPurify(new JSDOM("").window);
+  renderApp = render;
+} catch (err) {
+  console.warn("server render is off, pages are drawn in the browser only:", err.message);
+}
+
+// Each page is drawn once and kept, because a draw costs time and memory.
+// Only pages that exist get here, so the store holds one entry per page.
+// Every write to /api/notes empties it.
+const drawnPages = new Map();
+
+// Put the rendered page into #root and add the data the render used, so the
+// browser starts from the same data. `data` is the notes list or one note.
+function renderIntoRoot(html, url, data) {
+  if (!renderApp) return html;
+  const kept = drawnPages.get(url);
+  if (kept) return html.replace('<div id="root"></div>', () => kept);
+  try {
+    const markup = renderApp(url, data, serverPurify);
+    const json = JSON.stringify(data === undefined ? null : data)
+      .replace(/</g, "\\u003c")
+      .replace(/\u2028/g, "\\u2028")
+      .replace(/\u2029/g, "\\u2029");
+    const drawn = `<div id="root" data-ssr>${markup}</div><script type="application/json" id="ssr-data">${json}</script>`;
+    drawnPages.set(url, drawn);
+    return html.replace('<div id="root"></div>', () => drawn);
+  } catch (err) {
+    console.error(`server render failed for ${url}:`, err);
+    return html;
+  }
+}
+
 // --- Helpers ---
 
 function escapeHtml(str) {
@@ -379,6 +425,7 @@ app.post("/api/notes", requireAuth, (req, res) => {
       `INSERT INTO notes (id, slug, title, date, tags, summary, content)
        VALUES (?, ?, ?, ?, ?, ?, ?)`
     ).run(id, noteSlug, title, noteDate, noteTags, summary, content);
+    drawnPages.clear();
 
     const note = db.prepare("SELECT * FROM notes WHERE id = ?").get(id);
     res.status(201).json({ ...note, tags: JSON.parse(note.tags) });
@@ -415,6 +462,7 @@ app.put("/api/notes/:slug", requireAuth, (req, res) => {
     content || null,
     slug
   );
+  drawnPages.clear();
 
   const note = db.prepare("SELECT * FROM notes WHERE slug = ?").get(slug);
   res.json({ ...note, tags: JSON.parse(note.tags) });
@@ -425,6 +473,7 @@ app.delete("/api/notes/:slug", requireAuth, (req, res) => {
   const result = db.prepare("DELETE FROM notes WHERE slug = ?").run(slug);
   if (result.changes === 0)
     return res.status(404).json({ error: "Note not found" });
+  drawnPages.clear();
   res.json({ deleted: true });
 });
 
@@ -818,7 +867,7 @@ app.get("/", (req, res) => {
     },
   });
 
-  res.send(html);
+  res.send(renderIntoRoot(html, "/", null));
 });
 
 // Blog post: /notes/:slug
@@ -835,9 +884,8 @@ app.get("/notes/:rawSlug", (req, res) => {
     return res.redirect(301, `/notes/${slug}`);
   }
 
-  const note = db
-    .prepare("SELECT slug, title, date, summary FROM notes WHERE slug = ?")
-    .get(slug);
+  const row = db.prepare("SELECT * FROM notes WHERE slug = ?").get(slug);
+  const note = row && { ...row, tags: JSON.parse(row.tags) };
 
   if (!note) {
     res.status(404).set("Cache-Control", "no-store").send(renderNotFound());
@@ -884,7 +932,7 @@ app.get("/notes/:rawSlug", (req, res) => {
     },
   });
 
-  res.send(html);
+  res.send(renderIntoRoot(html, `/notes/${note.slug}`, { note }));
 });
 
 // Blog index: /notes
@@ -918,7 +966,11 @@ app.get("/notes", (_req, res) => {
     },
   });
 
-  res.send(html);
+  const notes = db
+    .prepare("SELECT id, slug, title, date, tags, summary FROM notes ORDER BY date DESC")
+    .all()
+    .map((row) => ({ ...row, tags: JSON.parse(row.tags) }));
+  res.send(renderIntoRoot(html, "/notes", { notes }));
 });
 
 // --- Legal pages: /privacy and /terms ---

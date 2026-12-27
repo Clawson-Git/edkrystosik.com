@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && vite build --ssr src/entry-server.jsx --outDir dist-server",
     "preview": "vite preview",
     "start": "node server.js"
   },
@@ -16,6 +16,7 @@
     "express": "^5.2.1",
     "framer-motion": "^12.36.0",
     "helmet": "^8.1.0",
+    "jsdom": "^31.3.0",
     "lucide-react": "^0.577.0",
     "marked": "^17.0.5",
     "react": "^19.2.4",

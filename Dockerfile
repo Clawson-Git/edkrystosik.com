@@ -24,6 +24,7 @@ RUN pnpm install --frozen-lockfile --prod
 COPY server.js .
 COPY content ./content
 COPY --from=build /app/dist ./dist
+COPY --from=build /app/dist-server ./dist-server
 
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
@@ -42,4 +43,5 @@ EXPOSE 3001
 # Starts as root only to hand the mounted /data volume to "node", then runs
 # the server as "node" (see docker-entrypoint.sh).
 ENTRYPOINT ["docker-entrypoint.sh"]
-CMD ["node", "server.js"]
+# The site machine has 256 MB. These limits keep the server near 150 MB under load.
+CMD ["node", "--max-old-space-size=128", "--max-semi-space-size=1", "server.js"]

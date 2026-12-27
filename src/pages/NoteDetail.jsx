@@ -2,8 +2,9 @@ import { useState, useEffect } from "react";
 import { useParams, Link, Navigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
-import { marked } from "marked";
 import DOMPurify from "dompurify";
+import { useSsr } from "../ssr";
+import { noteContentToHtml } from "../sanitizeNote";
 import NewsletterCTA from "../components/NewsletterCTA";
 import CommunityCTA from "../components/CommunityCTA";
 
@@ -17,11 +18,15 @@ function formatDate(iso) {
 
 export default function NoteDetail() {
   const { slug } = useParams();
-  const [note, setNote] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { data: ssrData, purify } = useSsr();
+  // The server sends the note inside the page: start from it, no fetch.
+  const ssrNote = ssrData && ssrData.note && ssrData.note.slug === slug ? ssrData.note : null;
+  const [note, setNote] = useState(ssrNote);
+  const [loading, setLoading] = useState(!ssrNote);
   const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
+    if (note && note.slug === slug) return;
     fetch(`/api/notes/${slug}`)
       .then((r) => {
         if (!r.ok) throw new Error("not found");
@@ -57,17 +62,7 @@ export default function NoteDetail() {
     );
   }
 
-  // Notes are written through the keyed API, but the HTML is still cleaned
-  // before it goes into the page: plain HTML only, no script, no event
-  // handler, no SVG or MathML, no form, no inline style. A leaked key must
-  // not become a script or a fake sign-in form on the site.
-  const contentHtml = {
-    __html: DOMPurify.sanitize(marked.parse(note.content), {
-      USE_PROFILES: { html: true },
-      FORBID_TAGS: ["style", "form", "input", "button", "textarea", "select", "option"],
-      FORBID_ATTR: ["style"],
-    }),
-  };
+  const contentHtml = { __html: noteContentToHtml(note.content, purify || DOMPurify) };
 
   return (
     <section className="pt-32 pb-24 px-6 min-h-screen">

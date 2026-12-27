@@ -17,9 +17,11 @@ function ScrollToTop() {
   return null;
 }
 
-export default function App() {
+// The page itself, without a router: the browser wraps it in BrowserRouter
+// (below) and the server render (entry-server.jsx) wraps it in StaticRouter.
+export function AppRoutes() {
   return (
-    <BrowserRouter>
+    <>
       <ScrollToTop />
       <div className="min-h-screen">
         <Navbar />
@@ -33,6 +35,14 @@ export default function App() {
         </Routes>
         <Footer />
       </div>
+    </>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AppRoutes />
     </BrowserRouter>
   );
 }
