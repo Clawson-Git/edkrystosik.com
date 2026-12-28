@@ -39,7 +39,7 @@ Nonprofit advancing medical research. Ed oversees financial operations and strat
   businesses and the SaaS platform that lets other consultants do the same.
 - Previous: Technical operator who built production systems across SaaS,
   infrastructure, and analytics.
-- Foundation: Ohio → a decade at JPMorgan in Chicago → the Bay Area → Reno-Tahoe,
+- Foundation: Ohio → close to a decade at J.P. Morgan's Private Bank in Chicago → the Bay Area → Reno-Tahoe,
   choosing the builder's path over a big company.
 
 ## Contact

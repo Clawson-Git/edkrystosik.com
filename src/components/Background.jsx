@@ -39,7 +39,7 @@ const timeline = [
     title: "Builder's Mindset",
     org: "Ohio → Chicago → Bay Area → Reno-Tahoe",
     description:
-      "Started in Ohio, spent a decade at JPMorgan in Chicago, then moved to the Bay Area and plugged into the Silicon Valley network. But instead of joining a big company, chose the builder's path. That decision shaped everything that came after.",
+      "Started in Ohio, spent close to a decade at J.P. Morgan's Private Bank in Chicago, then moved to the Bay Area and plugged into the Silicon Valley network. But instead of joining a big company, chose the builder's path. That decision shaped everything that came after.",
     skills: ["First Principles", "Product Thinking", "Self-Reliance"],
   },
 ];
