@@ -781,14 +781,15 @@ app.post("/api/a2a", (req, res) => {
 // To add a link: add a line to the file, run scripts/check-go-links.mjs, deploy.
 
 const GO_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const GO_TARGET_START = "https://www.skool.com/my-agent-academy-4999/";
+// The Skool group has a new address. The old one forwards to it, so both stay allowed.
+const GO_TARGET_STARTS = ["https://www.skool.com/ai-agent-consultants/", "https://www.skool.com/my-agent-academy-4999/"];
 
 function loadGoLinks() {
   const links = new Map();
   try {
     const list = JSON.parse(fs.readFileSync(join(__dirname, "content", "go-links.json"), "utf-8"));
     for (const [name, target] of Object.entries(list)) {
-      if (GO_NAME.test(name) && typeof target === "string" && target.startsWith(GO_TARGET_START)) {
+      if (GO_NAME.test(name) && typeof target === "string" && GO_TARGET_STARTS.some((start) => target.startsWith(start))) {
         links.set(name, target);
       } else {
         console.error(`go-links.json: line skipped: ${name}`);
