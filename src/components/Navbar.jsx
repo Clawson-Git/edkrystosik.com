@@ -78,7 +78,7 @@ export default function Navbar() {
 
         {/* Mobile toggle */}
         <button
-          className="md:hidden text-base-500 hover:text-base-900"
+          className="md:hidden p-3 -m-3 text-base-500 hover:text-base-900"
           onClick={() => setMobileOpen(!mobileOpen)}
           aria-label="Toggle menu"
         >

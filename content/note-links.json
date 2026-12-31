@@ -1,0 +1,234 @@
+{
+  "ai-capability-isnt-the-bottleneck": [
+    {
+      "words": "When I first built Clawson",
+      "to": "/notes/most-productive-days-ai-era"
+    },
+    {
+      "words": "That clarity is the skill",
+      "to": "/notes/taste-is-the-new-technical-skill"
+    }
+  ],
+  "ai-makes-the-sales-playbook-reliable": [
+    {
+      "words": "what to automate",
+      "to": "/notes/spring-clean-your-workflows-before-you-automate-them"
+    }
+  ],
+  "ai-replaces-coordination-cost": [
+    {
+      "words": "the agents share a memory file",
+      "to": "/notes/memory-is-the-moat-not-the-model"
+    },
+    {
+      "words": "Most of what looks like work inside a company is not work",
+      "to": "/notes/spring-clean-your-workflows-before-you-automate-them"
+    }
+  ],
+  "anthropic-postmortem-honest-mostly": [
+    {
+      "words": "wiped Claude's memory every turn",
+      "to": "/notes/memory-is-the-moat-not-the-model"
+    }
+  ],
+  "decision-velocity-is-a-hiring-signal": [
+    {
+      "words": "ship a wrong call early",
+      "to": "/notes/half-commitment-is-worse-than-the-wrong-commitment"
+    },
+    {
+      "words": "recognizing when you have enough signal",
+      "to": "/notes/drop-your-iq-by-20-points"
+    }
+  ],
+  "drop-your-iq-by-20-points": [
+    {
+      "words": "lead gen",
+      "to": "/notes/stop-looking-for-more-leads"
+    },
+    {
+      "words": "most of my decisions have become yes or no",
+      "to": "/notes/highest-leverage-thing-make-decisions"
+    },
+    {
+      "words": "The consultants who will thrive",
+      "to": "/notes/solo-consultants-will-thrive-not-despite-ai-because-of-it"
+    }
+  ],
+  "half-commitment-is-worse-than-the-wrong-commitment": [
+    {
+      "words": "you find out fast",
+      "to": "/notes/decision-velocity-is-a-hiring-signal"
+    },
+    {
+      "words": "Pick the segment",
+      "to": "/notes/the-boutique-trap"
+    },
+    {
+      "words": "the landing page they deserved",
+      "to": "/notes/your-site-will-never-be-clearer-than-your-thinking"
+    }
+  ],
+  "highest-leverage-thing-make-decisions": [
+    {
+      "words": "building Clawson",
+      "to": "/notes/most-productive-days-ai-era"
+    },
+    {
+      "words": "make a clear decision and get out of the way",
+      "to": "/notes/decision-velocity-is-a-hiring-signal"
+    },
+    {
+      "words": "building the system you can trust",
+      "to": "/notes/your-ai-stack-has-too-many-approval-steps"
+    }
+  ],
+  "memory-is-the-moat-not-the-model": [
+    {
+      "words": "a folder of about a hundred markdown files",
+      "to": "/notes/stop-calling-it-a-knowledge-base"
+    }
+  ],
+  "most-productive-days-ai-era": [
+    {
+      "words": "pulled a pipeline summary from our CRM before I got on a call",
+      "to": "/notes/ai-makes-the-sales-playbook-reliable"
+    },
+    {
+      "words": "I made decisions about it",
+      "to": "/notes/highest-leverage-thing-make-decisions"
+    },
+    {
+      "words": "I've been a bottleneck in both",
+      "to": "/notes/ai-capability-isnt-the-bottleneck"
+    }
+  ],
+  "per-seat-pricing-multi-player-workflows": [
+    {
+      "words": "the second seat",
+      "to": "/notes/the-boutique-trap"
+    }
+  ],
+  "solo-consultants-will-thrive-not-despite-ai-because-of-it": [
+    {
+      "words": "AI executive assistants",
+      "to": "/notes/most-productive-days-ai-era"
+    },
+    {
+      "words": "That's judgment",
+      "to": "/notes/taste-is-the-new-technical-skill"
+    },
+    {
+      "words": "a team of five",
+      "to": "/notes/ai-replaces-coordination-cost"
+    }
+  ],
+  "spring-clean-your-workflows-before-you-automate-them": [
+    {
+      "words": "a bottleneck dressed up as diligence",
+      "to": "/notes/stop-overcomplicating-it"
+    },
+    {
+      "words": "The consultants I work with who land the biggest engagements",
+      "to": "/notes/the-consultants-job-is-not-to-hand-you-a-menu"
+    }
+  ],
+  "stop-calling-it-a-knowledge-base": [
+    {
+      "words": "institutional memory",
+      "to": "/notes/memory-is-the-moat-not-the-model"
+    }
+  ],
+  "stop-looking-for-more-leads": [
+    {
+      "words": "They churned before they ever saw value",
+      "to": "/notes/the-boutique-trap"
+    },
+    {
+      "words": "tire kickers",
+      "to": "/notes/why-i-stopped-offering-money-back"
+    }
+  ],
+  "stop-overcomplicating-it": [
+    {
+      "words": "The approval queue backed up",
+      "to": "/notes/your-ai-stack-has-too-many-approval-steps"
+    },
+    {
+      "words": "The bottleneck wasn't the AI",
+      "to": "/notes/ai-capability-isnt-the-bottleneck"
+    },
+    {
+      "words": "complexity feels like diligence",
+      "to": "/notes/webhooks-are-a-tax-polling-is-a-feature"
+    }
+  ],
+  "taste-is-the-new-technical-skill": [
+    {
+      "words": "They pay for interpretation",
+      "to": "/notes/the-consultants-job-is-not-to-hand-you-a-menu"
+    },
+    {
+      "words": "the premium shifts entirely to the human layer",
+      "to": "/notes/solo-consultants-will-thrive-not-despite-ai-because-of-it"
+    }
+  ],
+  "the-boutique-trap": [
+    {
+      "words": "the second seat almost always pulls a third",
+      "to": "/notes/per-seat-pricing-multi-player-workflows"
+    },
+    {
+      "words": "sign up for free trials",
+      "to": "/notes/stop-looking-for-more-leads"
+    },
+    {
+      "words": "boutique firms with 3 to 25 people",
+      "to": "/notes/the-other-side-of-the-deloitte-table"
+    }
+  ],
+  "the-consultants-job-is-not-to-hand-you-a-menu": [
+    {
+      "words": "trusted advisor with a point of view",
+      "to": "/notes/taste-is-the-new-technical-skill"
+    }
+  ],
+  "the-other-side-of-the-deloitte-table": [
+    {
+      "words": "The model access is a commodity input",
+      "to": "/notes/memory-is-the-moat-not-the-model"
+    },
+    {
+      "words": "The judgment around it is the moat",
+      "to": "/notes/taste-is-the-new-technical-skill"
+    }
+  ],
+  "webhooks-are-a-tax-polling-is-a-feature": [
+    {
+      "words": "out of pure architectural habit",
+      "to": "/notes/stop-overcomplicating-it"
+    }
+  ],
+  "why-i-stopped-offering-money-back": [
+    {
+      "words": "The ones who never tried were never going to be customers either way",
+      "to": "/notes/stop-looking-for-more-leads"
+    }
+  ],
+  "your-ai-stack-has-too-many-approval-steps": [
+    {
+      "words": "The approval step is the bottleneck",
+      "to": "/notes/stop-overcomplicating-it"
+    },
+    {
+      "words": "The agents I trust now",
+      "to": "/notes/ai-replaces-coordination-cost"
+    }
+  ],
+  "your-site-will-never-be-clearer-than-your-thinking": [
+    {
+      "words": "compromise copy",
+      "to": "/notes/half-commitment-is-worse-than-the-wrong-commitment"
+    }
+  ]
+}

@@ -17,10 +17,8 @@ and nonprofit work, stays hands-on, and doesn't sell anything he wouldn't use hi
 
 ### Audity — Co-Founder
 The operating system for boutique AI consulting firms. SaaS built for boutique AI
-consulting firms (3-25 people) running client work as a team. Audity removes the
-capacity ceiling that caps most firms at 6-8 audits a year, so partners, principals,
-and practice leads can scale advisory engagements without scaling headcount.
-60%+ time saved. $397/seat/mo, multi-seat. https://auditynow.com/audity-teams
+consulting firms (3-25 people) running client work as a team.
+From $99/mo. Audity Pro is $397/mo. Firm pricing on request. https://auditynow.com/enterprise
 
 ### RAC/AI — CAIO
 AI transformation consulting and advisory. RAC/AI helps established businesses

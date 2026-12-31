@@ -7,7 +7,7 @@ export default function Footer() {
         <p>&copy; {new Date().getFullYear()} Ed Krystosik</p>
         <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 sm:flex-nowrap sm:justify-start">
           <a
-            href="https://auditynow.com/audity-teams"
+            href="https://auditynow.com/enterprise"
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-brand-500 transition-colors"
