@@ -1,6 +1,6 @@
 import { motion, useInView } from "framer-motion";
 import { useRef } from "react";
-import { ExternalLink, Cpu, Users, BarChart3, Zap, FlaskConical, Heart } from "lucide-react";
+import { ExternalLink, Users, BarChart3, Zap, FlaskConical, Heart } from "lucide-react";
 
 function FadeIn({ children, delay = 0 }) {
   const ref = useRef(null);
@@ -21,15 +21,14 @@ function FadeIn({ children, delay = 0 }) {
 const ventures = [
   {
     name: "Audity",
-    url: "https://auditynow.com/audity-teams",
+    url: "https://auditynow.com/enterprise",
     role: "Co-Founder",
     tagline: "The operating system for boutique AI consulting firms",
     description:
-      "SaaS built for boutique AI consulting firms (3-25 people) running client work as a team. Audity removes the capacity ceiling that caps most firms at 6-8 audits a year, so partners, principals, and practice leads can scale advisory engagements without scaling headcount.",
+      "SaaS built for boutique AI consulting firms (3-25 people) running client work as a team.",
     stats: [
       { icon: Users, label: "Built for", value: "Boutique AI consulting firms" },
-      { icon: Cpu, label: "Audit automation", value: "60%+ time saved" },
-      { icon: BarChart3, label: "Pricing", value: "$397/seat/mo, multi-seat" },
+      { icon: BarChart3, label: "Pricing", value: "From $99/mo. Audity Pro $397/mo. Firm pricing on request" },
     ],
   },
   {
@@ -42,7 +41,6 @@ const ventures = [
     stats: [
       { icon: Zap, label: "Approach", value: "Advisor, not vendor" },
       { icon: Users, label: "Clients", value: "Established businesses" },
-      { icon: BarChart3, label: "Results", value: "Measurable ROI, every engagement" },
     ],
   },
   {
@@ -111,6 +109,7 @@ export default function Ventures() {
                           href={v.url}
                           target="_blank"
                           rel="noopener noreferrer"
+                          aria-label={`${v.name} website`}
                           className="text-base-400 hover:text-brand-500 transition-colors"
                         >
                           <ExternalLink size={16} />
@@ -128,7 +127,7 @@ export default function Ventures() {
                   {v.description}
                 </p>
 
-                <div className="grid sm:grid-cols-3 gap-4">
+                <div className={`grid gap-4 ${v.stats.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
                   {v.stats.map((stat) => (
                     <div
                       key={stat.label}

@@ -9,7 +9,7 @@
 - [Contact / agent registration](https://edkrystosik.com/auth.md): how to reach Ed and how an agent should identify itself.
 
 ## Ventures
-- [Audity](https://auditynow.com/audity-teams): the operating system for boutique AI consulting firms (3-25 people) running multi-seat client work. Ed is co-founder. $397/seat/mo.
+- [Audity](https://auditynow.com/enterprise): the operating system for boutique AI consulting firms (3-25 people) running multi-seat client work. Ed is co-founder. From $99/mo; Audity Pro is $397/mo; firm pricing on request.
 - [RAC/AI](https://racprojects.ai/): AI transformation consulting and advisory for established mid-market businesses ($15K-$50K engagements). Ed is CAIO.
 - Artana Bio: early-stage biotechnology and precision-medicine venture. Ed is co-founder.
 - Med13 Foundation: nonprofit advancing medical research. Ed is Finance Director.

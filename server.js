@@ -245,10 +245,42 @@ function renderIntoRoot(html, url, data) {
   return drawn ? html.replace('<div id="root"></div>', () => drawn) : html;
 }
 
-// The data of the drawn pages. The page routes and the saved pages both read it here.
+// --- Links between notes ---
+// content/note-links.json holds, per note, the words to link and the note they lead to.
+// The links are added when a note is read, so the saved text and its dates stay as they
+// are. Words that are missing, appear more than once or are linked already stay as they
+// are, and so do words whose target note does not exist.
+
+function loadNoteLinks() {
+  try {
+    return JSON.parse(fs.readFileSync(join(__dirname, "content", "note-links.json"), "utf-8"));
+  } catch (err) {
+    console.error("note-links.json not loaded, links between notes are off:", err.message);
+    return {};
+  }
+}
+
+const NOTE_LINKS = loadNoteLinks();
+const noteExists = db.prepare("SELECT 1 FROM notes WHERE slug = ?");
+
+function linkNotes(slug, content) {
+  for (const { words, to } of Object.hasOwn(NOTE_LINKS, slug) ? NOTE_LINKS[slug] : []) {
+    const at = content.indexOf(words);
+    if (at < 0 || content.indexOf(words, at + 1) >= 0) continue;
+    const end = at + words.length;
+    const before = content.slice(0, at);
+    const linked = content[at - 1] === "[" || before.lastIndexOf("<a ") > before.lastIndexOf("</a>");
+    if (linked || !noteExists.get(to.replace("/notes/", ""))) continue;
+    // An HTML link works in both kinds of saved notes, HTML and Markdown.
+    content = `${before}<a href="${to}">${words}</a>${content.slice(end)}`;
+  }
+  return content;
+}
+
+// The data of the drawn pages. The page routes, the saved pages and the public API read it here.
 function readNote(slug) {
   const row = db.prepare("SELECT * FROM notes WHERE slug = ?").get(slug);
-  return row && { ...row, tags: JSON.parse(row.tags) };
+  return row && { ...row, content: linkNotes(row.slug, row.content), tags: JSON.parse(row.tags) };
 }
 
 function readNotesList() {
@@ -554,10 +586,9 @@ app.get("/api/notes", (_req, res) => {
 });
 
 app.get("/api/notes/:slug", (req, res) => {
-  const slug = req.params.slug.toLowerCase();
-  const note = db.prepare("SELECT * FROM notes WHERE slug = ?").get(slug);
+  const note = readNote(req.params.slug.toLowerCase());
   if (!note) return res.status(404).json({ error: "Note not found" });
-  res.json({ ...note, tags: JSON.parse(note.tags) });
+  res.json(note);
 });
 
 // --- Protected routes ---
@@ -901,9 +932,12 @@ app.get("/sitemap.xml", (_req, res) => {
   const urlEntry = (path, extra) => `  <url>
     <loc>https://edkrystosik.com${path}</loc>${extra}
   </url>`;
+  // The notes list changes when a note is added: it gets the date of the newest note.
+  const newest = db.prepare("SELECT MAX(date) AS date FROM notes").get().date;
+  const listDate = newest ? `\n    <lastmod>${newest.slice(0, 10)}</lastmod>` : "";
   const urls = [
     ...STATIC_PAGES.map((p) =>
-      urlEntry(p.path, `\n    <changefreq>${p.changefreq}</changefreq>\n    <priority>${p.priority}</priority>`)
+      urlEntry(p.path, `${p.path === "/notes" ? listDate : ""}\n    <changefreq>${p.changefreq}</changefreq>\n    <priority>${p.priority}</priority>`)
     ),
     ...listNotesForSitemap().map((n) =>
       urlEntry(
@@ -920,6 +954,24 @@ ${urls.join("\n")}
 
   res.set("Content-Type", "application/xml");
   res.send(xml);
+});
+
+// /llms.txt: the file from public/ plus one line per note, read from the database.
+const LLMS_NOTES_LINE = /^- \[Notes\]\(.*$/m;
+app.get("/llms.txt", (_req, res, next) => {
+  let text;
+  try {
+    text = fs.readFileSync(join(__dirname, "dist", "llms.txt"), "utf-8");
+  } catch {
+    return next();
+  }
+  const oneLine = (s) => s.replace(/\s+/g, " ").trim();
+  const notes = readNotesList().map(
+    (n) => `\n- [${oneLine(n.title)}](https://edkrystosik.com/notes/${n.slug}): ${oneLine(n.summary)}`
+  );
+  res
+    .set({ "Content-Type": "text/markdown; charset=utf-8", "Cache-Control": "public, max-age=3600" })
+    .send(text.replace(LLMS_NOTES_LINE, (line) => line + notes.join("")));
 });
 
 // HTML sitemap. Rendered into #root so plain GET requests and crawlers see every
@@ -993,7 +1045,7 @@ app.get("/", pageReady(homePage), (req, res) => {
           name: "Ed Krystosik",
           url: "https://edkrystosik.com/",
           description:
-            "CAIO at RAC/AI, founder of Audity. Helping consultants add AI transformation audits to their practice.",
+            "CAIO at RAC/AI, co-founder of Audity. Helping consultants add AI transformation audits to their practice.",
           publisher: { "@id": "https://edkrystosik.com/#person" },
         },
         {
@@ -1003,12 +1055,13 @@ app.get("/", pageReady(homePage), (req, res) => {
           url: "https://edkrystosik.com/",
           jobTitle: "Chief AI Officer (CAIO)",
           description:
-            "CAIO at RAC/AI, founder of Audity. Helping consultants add AI transformation audits to their practice.",
+            "CAIO at RAC/AI, co-founder of Audity. Helping consultants add AI transformation audits to their practice.",
           worksFor: [
             {
               "@type": "Organization",
               "@id": "https://www.racprojects.ai/#organization",
               name: "RAC Projects AI",
+              alternateName: "RAC/AI",
               url: "https://www.racprojects.ai/",
             },
             {
@@ -1065,31 +1118,43 @@ app.get("/notes/:rawSlug", pageReady((req) => notePage(req.params.rawSlug)), (re
     ogType: "article",
     jsonLd: {
       "@context": "https://schema.org",
-      "@type": "BlogPosting",
-      headline: note.title,
-      description: note.summary,
-      datePublished: note.date,
-      url: url,
-      image: DEFAULT_OG_IMAGE,
-      mainEntityOfPage: { "@type": "WebPage", "@id": url },
-      author: {
-        "@type": "Person",
-        "@id": "https://edkrystosik.com/#person",
-        name: "Ed Krystosik",
-        url: "https://edkrystosik.com/",
-        sameAs: [
-          "https://x.com/edkrystosik",
-          "https://www.youtube.com/@edkrystosik",
-          "https://www.instagram.com/ed_krysto/",
-          "https://www.linkedin.com/in/ed-krystosik/",
-        ],
-      },
-      publisher: {
-        "@type": "Person",
-        "@id": "https://edkrystosik.com/#person",
-        name: "Ed Krystosik",
-        url: "https://edkrystosik.com/",
-      },
+      "@graph": [
+        {
+          "@type": "BlogPosting",
+          headline: note.title,
+          description: note.summary,
+          datePublished: note.date,
+          url: url,
+          image: DEFAULT_OG_IMAGE,
+          mainEntityOfPage: { "@type": "WebPage", "@id": url },
+          author: {
+            "@type": "Person",
+            "@id": "https://edkrystosik.com/#person",
+            name: "Ed Krystosik",
+            url: "https://edkrystosik.com/",
+            sameAs: [
+              "https://x.com/edkrystosik",
+              "https://www.youtube.com/@edkrystosik",
+              "https://www.instagram.com/ed_krysto/",
+              "https://www.linkedin.com/in/ed-krystosik/",
+            ],
+          },
+          publisher: {
+            "@type": "Person",
+            "@id": "https://edkrystosik.com/#person",
+            name: "Ed Krystosik",
+            url: "https://edkrystosik.com/",
+          },
+        },
+        {
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: "https://edkrystosik.com/" },
+            { "@type": "ListItem", position: 2, name: "Notes", item: "https://edkrystosik.com/notes" },
+            { "@type": "ListItem", position: 3, name: note.title, item: url },
+          ],
+        },
+      ],
     },
   });
 
